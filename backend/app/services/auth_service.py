@@ -1,10 +1,10 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from backend.app.models.user import User, UserStatus
-from backend.app.schemas.user import UserRegister, UserOut
-from backend.app.core.security import get_password_hash, verify_password, create_access_token, create_refresh_token
+from app.models.user import User, UserStatus
+from app.schemas.user import UserRegister, UserOut
+from app.core.security import get_password_hash, verify_password, create_access_token, create_refresh_token
 from datetime import timedelta
-from backend.app.config import settings
+from app.config import settings
 
 
 class AuthService:

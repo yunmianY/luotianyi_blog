@@ -1,13 +1,15 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from backend.app.api.v1 import auth
-from backend.app.utils.db_session import engine
-from backend.app.models.base import Base # 导入所有模型，确保元数据注册
+from app.api.v1 import auth
+from app.utils.db_session import engine
+# 导入所有模型，确保元数据注册
 import app.models
+from app.api.v1 import auth, posts   # 添加 posts
 
 # 创建数据库表（开发环境使用，生产应使用 Alembic 迁移）
 async def init_db():
     async with engine.begin() as conn:
+        from app.models.base import Base
         # 注意：create_all 不会覆盖已有表，但会检查模型是否匹配
         await conn.run_sync(Base.metadata.create_all)
 
@@ -28,6 +30,7 @@ app.add_middleware(
 
 # 注册路由
 app.include_router(auth.router, prefix="/api/v1")
+app.include_router(posts.router, prefix="/api/v1")
 
 @app.on_event("startup")
 async def startup():

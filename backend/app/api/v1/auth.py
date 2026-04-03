@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from backend.app.utils.db_session import get_db
-from backend.app.services.auth_service import AuthService
-from backend.app.schemas.user import UserRegister, UserLogin, TokenResponse, RefreshTokenRequest
-from backend.app.core.security import decode_token
-from backend.app.utils.redis_client import get_redis
+from app.utils.db_session import get_db
+from app.services.auth_service import AuthService
+from app.schemas.user import UserRegister, UserLogin, TokenResponse, RefreshTokenRequest
+from app.core.security import decode_token
+from app.utils.redis_client import get_redis
 import redis.asyncio as redis
 
 router = APIRouter(prefix="/auth", tags=["认证"])

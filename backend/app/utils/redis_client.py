@@ -1,5 +1,5 @@
 import redis.asyncio as redis
-from backend.app.config import settings
+from app.config import settings
 
 # 创建 Redis 连接池
 redis_pool = redis.ConnectionPool(

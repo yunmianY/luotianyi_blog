@@ -2,9 +2,9 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from backend.app.core.security import decode_token
-from backend.app.utils.db_session import get_db
-from backend.app.models.user import User
+from app.core.security import decode_token
+from app.utils.db_session import get_db
+from app.models.user import User
 
 security = HTTPBearer()
 

@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, String, Enum, DateTime
 from sqlalchemy.sql import func
 import enum
-from base import Base
+from app.models.base import Base
 
 
 

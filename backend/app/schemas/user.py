@@ -1,7 +1,7 @@
 from pydantic import BaseModel, EmailStr, Field
 from typing import Optional
 from datetime import datetime
-from backend.app.models.user import UserRole
+from app.models.user import UserRole
 
 # ---------- 请求模型 ----------
 class UserRegister(BaseModel):

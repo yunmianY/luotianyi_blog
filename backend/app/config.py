@@ -23,8 +23,8 @@ class Settings(BaseSettings):
     # JWT
     SECRET_KEY: str = Field("d7f9e3a1c5b8e2f4a6d", env="SECRET_KEY")
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
-    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 150
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 70
 
     class Config:
         env_file = "../.env"
