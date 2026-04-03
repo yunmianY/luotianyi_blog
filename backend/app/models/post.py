@@ -5,6 +5,8 @@ from app.models.user import User
 from app.models.base import Base
 import enum
 
+# 在文件顶部导入关联表（避免循环导入）
+from app.models.tag import post_tag_association, Tag
 
 class PostStatus(str, enum.Enum):
     PUBLISHED = "published"
@@ -32,3 +34,9 @@ class Post(Base):
     published_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True, ), default=func.now(), server_default=func.now(),onupdate=func.now())
+
+    # 多对多关系：标签
+    tags = relationship("Tag",
+                        secondary=post_tag_association,
+                        back_populates="posts",
+                        lazy="selectin")
