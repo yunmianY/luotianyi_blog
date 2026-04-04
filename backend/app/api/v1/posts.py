@@ -31,7 +31,8 @@ async def list_posts(
         "total": total,
         "page": page,
         "size": size,
-        "pages": pages
+        "pages": pages,
+
     }
 
 
@@ -131,3 +132,14 @@ async def admin_list_posts(
         "size": size,
         "pages": pages
     }
+@router.get("/id/{post_id}", response_model=PostDetailOut)
+async def get_post_by_id(
+    post_id: int,
+    current_user: User = Depends(get_current_user),  # 后台需要登录
+    db: AsyncSession = Depends(get_db)
+):
+    service = PostService(db)
+    post = await service.get_post_by_id(post_id, require_published=False)
+    if not post:
+        raise HTTPException(404, "文章不存在")
+    return PostDetailOut.model_validate(post)

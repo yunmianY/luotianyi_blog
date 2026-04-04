@@ -38,3 +38,14 @@ class CommentOut(BaseModel):
 # 管理员专用（包含更多信息）
 class CommentAdminOut(CommentOut):
     user_email: str = Field(..., alias="user_email")
+
+
+from typing import List
+from pydantic import BaseModel
+
+class CommentPaginatedResponse(BaseModel):
+    items: List[CommentOut]
+    total: int
+    page: int
+    size: int
+    pages: int

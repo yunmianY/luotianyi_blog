@@ -124,3 +124,25 @@ class CommentService:
         result = await self.db.execute(stmt)
         comments = result.scalars().all()
         return comments, total
+
+    # 在 backend/app/services/comment_service.py 中添加
+    async def get_comments_by_status(
+            self,
+            status: Optional[CommentStatus] = None,
+            page: int = 1,
+            size: int = 20
+    ) -> Tuple[List[Comment], int]:
+        offset = (page - 1) * size
+        stmt = select(Comment)
+        if status:
+            stmt = stmt.where(Comment.status == status)
+        stmt = stmt.order_by(Comment.created_at.desc())
+
+        count_stmt = select(func.count()).select_from(stmt.subquery())
+        total_result = await self.db.execute(count_stmt)
+        total = total_result.scalar_one()
+
+        stmt = stmt.offset(offset).limit(size)
+        result = await self.db.execute(stmt)
+        comments = result.scalars().all()
+        return comments, total

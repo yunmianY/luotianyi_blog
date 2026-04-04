@@ -59,7 +59,7 @@ class PostService:
 
     async def get_post_by_id(self, post_id: int, require_published: bool = False) -> Optional[Post]:
         """根据 ID 获取文章（可选仅已发布）"""
-        stmt = select(Post).where(Post.id == post_id)
+        stmt = select(Post).where(Post.id == post_id).options(selectinload(Post.tags))
         if require_published:
             stmt = stmt.where(Post.status == PostStatus.PUBLISHED)
         result = await self.db.execute(stmt)
@@ -67,7 +67,7 @@ class PostService:
 
     async def get_post_by_slug(self, slug: str, require_published: bool = False) -> Optional[Post]:
         """根据 slug 获取文章"""
-        stmt = select(Post).where(Post.slug == slug)
+        stmt = select(Post).where(Post.slug == slug).options(selectinload(Post.tags))
         if require_published:
             stmt = stmt.where(Post.status == PostStatus.PUBLISHED)
         result = await self.db.execute(stmt)

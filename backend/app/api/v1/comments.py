@@ -170,3 +170,40 @@ async def review_comment(
         created_at=comment.created_at,
         updated_at=comment.updated_at
     )
+
+from app.schemas.comment import CommentPaginatedResponse
+
+@router.get("/admin/list", response_model=CommentPaginatedResponse)
+async def admin_list_comments(
+    status: Optional[CommentStatus] = Query(None),
+    page: int = Query(1, ge=1),
+    size: int = Query(20, ge=1, le=100),
+    current_user: User = Depends(get_current_active_superuser),
+    db: AsyncSession = Depends(get_db)
+):
+    service = CommentService(db)
+    comments, total = await service.get_comments_by_status(status, page, size)
+    result = []
+    for c in comments:
+        # 如果 user 关系已加载，使用 c.user.username
+        username = c.user.username if hasattr(c, 'user') and c.user else f"user_{c.user_id}"
+        result.append(CommentOut(
+            id=c.id,
+            user_id=c.user_id,
+            username=username,
+            target_type=c.target_type,
+            target_id=c.target_id,
+            content=c.content,
+            sentiment=c.sentiment,
+            status=c.status,
+            created_at=c.created_at,
+            updated_at=c.updated_at
+        ))
+    pages = (total + size - 1) // size
+    return CommentPaginatedResponse(
+        items=result,
+        total=total,
+        page=page,
+        size=size,
+        pages=pages
+    )

@@ -1,7 +1,8 @@
 from pydantic import BaseModel, Field, HttpUrl
-from typing import Optional
+from typing import Optional,List
 from datetime import datetime
 from app.models.post import PostStatus
+from app.schemas.tag import TagOut
 
 
 # ---------- 请求模型 ----------
@@ -38,6 +39,7 @@ class PostOut(BaseModel):
     published_at: Optional[datetime]
     created_at: datetime
     updated_at: datetime
+    tags: List[TagOut] = []
 
     class Config:
         from_attributes = True

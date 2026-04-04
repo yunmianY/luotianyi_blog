@@ -1,0 +1,138 @@
+<template>
+  <div class="editor-container">
+    <el-form :model="form" label-width="80px">
+      <!-- 原有字段 -->
+      <el-form-item label="标题">
+        <el-input v-model="form.title" />
+      </el-form-item>
+      <el-form-item label="摘要">
+        <el-input v-model="form.summary" type="textarea" :rows="2" />
+      </el-form-item>
+      <el-form-item label="封面图">
+        <el-input v-model="form.cover_image" />
+      </el-form-item>
+      <!-- 新增标签选择 -->
+      <el-form-item label="标签">
+        <el-select
+          v-model="selectedTagIds"
+          multiple
+          filterable
+          allow-create
+          default-first-option
+          placeholder="请选择或创建标签"
+          style="width: 100%"
+          @change="handleTagChange"
+        >
+          <el-option
+            v-for="tag in allTags"
+            :key="tag.id"
+            :label="tag.name"
+            :value="tag.id"
+          />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="状态">
+        <el-radio-group v-model="form.status">
+          <el-radio value="draft">草稿</el-radio>
+          <el-radio value="published">发布</el-radio>
+        </el-radio-group>
+      </el-form-item>
+      <el-form-item label="内容">
+        <div ref="vditorRef" style="width: 100%; height: 500px"></div>
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" @click="savePost">保存</el-button>
+        <el-button @click="router.back()">取消</el-button>
+      </el-form-item>
+    </el-form>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted, onUnmounted, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { ElMessage } from 'element-plus';
+import Vditor from 'vditor';
+import 'vditor/dist/index.css';
+import { getPostById, createPost, updatePost,type PostCreate,type PostDetail, addTagsToPost, removeTagFromPost } from '@/api/posts';
+import { getTags,type Tag } from '@/api/tags';
+
+const route = useRoute();
+const router = useRouter();
+const vditorRef = ref<HTMLElement>();
+let vditor: Vditor;
+
+const form = ref<PostCreate>({
+  title: '',
+  content_md: '',
+  summary: '',
+  cover_image: '',
+  status: 'draft'
+});
+
+const allTags = ref<Tag[]>([]);
+const selectedTagIds = ref<number[]>([]);
+const originalTagIds = ref<number[]>([]); // 用于比较变化
+
+const loadTags = async () => {
+  allTags.value = await getTags();
+};
+
+const loadPost = async (id: number) => {
+  const post = await getPostById(id);
+  form.value = {
+    title: post.title,
+    content_md: post.content_md || '',
+    summary: post.summary,
+    cover_image: post.cover_image,
+    status: post.status === 'published' ? 'published' : 'draft'
+  };
+  if (vditor) vditor.setValue(form.value.content_md);
+  // 设置已选标签
+  selectedTagIds.value = post.tags.map(t => t.id);
+  originalTagIds.value = [...selectedTagIds.value];
+};
+
+const savePost = async () => {
+  form.value.content_md = vditor.getValue();
+  const id = route.params.id as string;
+  let savedPost: any;
+  if (id && id !== 'create') {
+    savedPost = await updatePost(parseInt(id), form.value);
+    ElMessage.success('更新成功');
+  } else {
+    savedPost = await createPost(form.value);
+    ElMessage.success('创建成功');
+  }
+  // 处理标签关联
+  const postId = savedPost.id;
+  const added = selectedTagIds.value.filter(id => !originalTagIds.value.includes(id));
+  const removed = originalTagIds.value.filter(id => !selectedTagIds.value.includes(id));
+  for (const tagId of added) {
+    await addTagsToPost(postId, [tagId]);
+  }
+  for (const tagId of removed) {
+    await removeTagFromPost(postId, tagId);
+  }
+  router.push('/admin/posts');
+};
+
+const handleTagChange = (val: number[]) => {
+  // 可选：如果允许创建新标签，可以在这里处理新建逻辑，暂不实现
+};
+
+onMounted(async () => {
+  await loadTags();
+  vditor = new Vditor(vditorRef.value!, {
+    height: 500,
+    mode: 'sv',
+    cache: { enable: false },
+    after: () => {
+      const id = route.params.id;
+      if (id && id !== 'create') loadPost(parseInt(id as string));
+    }
+  });
+});
+
+onUnmounted(() => vditor?.destroy());
+</script>
