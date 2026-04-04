@@ -75,3 +75,14 @@ export const removeTagFromPost = (postId: number, tagId: number) => {
   return request.delete(`/tags/posts/${postId}/tags/${tagId}`);
 };
 
+
+// 前台：获取已发布文章列表（分页）
+export const getPosts = (page: number, size: number) => {
+  return request.get<any, PaginatedResponse<Post>>('/posts/', { params: { page, size } });
+};
+
+// 前台：根据 slug 获取文章详情
+export const getPostBySlug = (slug: string) => {
+  return request.get<any, PostDetail>(`/posts/${slug}`);
+};
+

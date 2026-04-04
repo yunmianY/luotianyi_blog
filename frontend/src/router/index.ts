@@ -1,7 +1,30 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 import { useUserStore } from '@/stores/user';
+import FrontLayout from '@/components/layout/FrontLayout.vue';
 
 const routes: RouteRecordRaw[] = [
+
+  {
+    path: '/',
+    component: FrontLayout,
+    children: [
+      { path: '', name: 'Home', component: () => import('@/views/front/HomePage.vue') },
+      { path: 'post/:slug', name: 'PostDetail', component: () => import('@/views/front/PostDetail.vue') },
+      {
+        path: 'login',
+        name: 'FrontLogin',
+        component: () => import('@/views/front/Login.vue'),
+        meta: { requiresAuth: false },
+      },
+      {
+        path: 'register',
+        name: 'FrontRegister',
+        component: () => import('@/views/front/Register.vue'),
+        meta: { requiresAuth: false },
+      },
+      
+    ],
+  },
   {
     path: '/admin/login',
     name: 'Login',
@@ -32,8 +55,8 @@ const router = createRouter({
 
 router.beforeEach((to, _from, next) => {
   const userStore = useUserStore();
-  const requiresAuth = to.meta.requiresAuth !== false;
-  if (requiresAuth && !userStore.isAuthenticated()) {
+  // 只有后台路由才需要登录验证
+  if (to.path.startsWith('/admin') && to.path !== '/admin/login' && !userStore.isAuthenticated()) {
     next('/admin/login');
   } else {
     next();

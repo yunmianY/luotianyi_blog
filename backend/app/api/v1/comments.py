@@ -11,7 +11,9 @@ from app.models.user import User
 router = APIRouter(prefix="/comments", tags=["评论"])
 
 # ---------- 公开接口（读取）----------
-@router.get("/", response_model=List[CommentOut])
+from app.schemas.comment import CommentPaginatedResponse
+
+@router.get("/", response_model=CommentPaginatedResponse)
 async def get_comments(
     target_type: TargetType,
     target_id: int,
@@ -19,24 +21,23 @@ async def get_comments(
     size: int = Query(10, ge=1, le=100),
     db: AsyncSession = Depends(get_db)
 ):
-    """获取某个目标的所有已审核评论（前台用）"""
     service = CommentService(db)
-    comments, _ = await service.get_comments_for_target(
+    comments, total = await service.get_comments_for_target(
         target_type=target_type,
         target_id=target_id,
         page=page,
         size=size,
         only_approved=True
     )
-    # 需要填充用户名（可以后续优化，这里简单处理）
-    result = []
+    # 构建 CommentOut 列表（需要填充用户名）
+    items = []
     for c in comments:
-        # 获取用户名（异步，需要关联查询，为简化先返回 user_id，前端自行映射）
-        # 实际生产环境应使用 join，这里保持简单
-        result.append(CommentOut(
+        # 如果预加载了 user 关系，使用 c.user.username
+        username = c.user.username if hasattr(c, 'user') and c.user else f"user_{c.user_id}"
+        items.append(CommentOut(
             id=c.id,
             user_id=c.user_id,
-            username=f"user_{c.user_id}",  # 临时占位，后续优化
+            username=username,
             target_type=c.target_type,
             target_id=c.target_id,
             content=c.content,
@@ -45,7 +46,14 @@ async def get_comments(
             created_at=c.created_at,
             updated_at=c.updated_at
         ))
-    return result
+    pages = (total + size - 1) // size
+    return CommentPaginatedResponse(
+        items=items,
+        total=total,
+        page=page,
+        size=size,
+        pages=pages
+    )
 
 # ---------- 需要登录的接口（发表、修改、删除自己的）----------
 @router.post("/", response_model=CommentOut, status_code=status.HTTP_201_CREATED)
@@ -207,3 +215,4 @@ async def admin_list_comments(
         size=size,
         pages=pages
     )
+

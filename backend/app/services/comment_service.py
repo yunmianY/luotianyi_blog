@@ -1,6 +1,9 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, update
 from typing import List, Tuple, Optional
+
+from sqlalchemy.orm import selectinload
+
 from app.models.comment import Comment, CommentStatus, TargetType
 from app.schemas.comment import CommentCreate, CommentUpdate
 from app.utils.sentiment import analyze_sentiment
@@ -44,23 +47,28 @@ class CommentService:
         """获取某个目标的所有评论（分页），默认只返回已审核通过的"""
         offset = (page - 1) * size
 
-        stmt = select(Comment).where(
+        # 基础过滤条件
+        base_filters = [
             Comment.target_type == target_type,
             Comment.target_id == target_id
-        )
+        ]
         if only_approved:
-            stmt = stmt.where(Comment.status == CommentStatus.APPROVED)
+            base_filters.append(Comment.status == CommentStatus.APPROVED)
 
-        # 按创建时间倒序
-        stmt = stmt.order_by(Comment.created_at.desc())
-
-        # 总数
-        count_stmt = select(func.count()).select_from(stmt.subquery())
+        # 1. 查询总数（独立构造，不带 options 和 order_by）
+        count_stmt = select(func.count()).select_from(Comment).where(*base_filters)
         total_result = await self.db.execute(count_stmt)
         total = total_result.scalar_one()
 
-        # 分页
-        stmt = stmt.offset(offset).limit(size)
+        # 2. 查询评论列表（预加载 user 关系）
+        stmt = (
+            select(Comment)
+            .options(selectinload(Comment.user))  # 关键：预加载 user
+            .where(*base_filters)
+            .order_by(Comment.created_at.desc())
+            .offset(offset)
+            .limit(size)
+        )
         result = await self.db.execute(stmt)
         comments = result.scalars().all()
 
@@ -133,16 +141,22 @@ class CommentService:
             size: int = 20
     ) -> Tuple[List[Comment], int]:
         offset = (page - 1) * size
-        stmt = select(Comment)
+
+        # 主查询：添加 selectinload 预加载 user 关系
+        stmt = select(Comment).options(selectinload(Comment.user))
         if status:
             stmt = stmt.where(Comment.status == status)
         stmt = stmt.order_by(Comment.created_at.desc())
 
-        count_stmt = select(func.count()).select_from(stmt.subquery())
+        # 计数查询：基于过滤条件，不包含 options 和分页
+        count_stmt = select(func.count()).select_from(Comment)
+        if status:
+            count_stmt = count_stmt.where(Comment.status == status)
         total_result = await self.db.execute(count_stmt)
         total = total_result.scalar_one()
 
+        # 分页
         stmt = stmt.offset(offset).limit(size)
         result = await self.db.execute(stmt)
-        comments = result.scalars().all()
+        comments = result.scalars().unique().all()  # 使用 unique() 避免重复
         return comments, total

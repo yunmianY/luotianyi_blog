@@ -9,7 +9,8 @@
         <el-input v-model="form.summary" type="textarea" :rows="2" />
       </el-form-item>
       <el-form-item label="封面图">
-        <el-input v-model="form.cover_image" />
+        <el-input v-model="form.cover_image" placeholder="请输入图片URL，如 https://example.com/image.jpg"/>
+        <div class="input-tip">支持 http:// 或 https:// 开头的图片链接</div>
       </el-form-item>
       <!-- 新增标签选择 -->
       <el-form-item label="标签">
@@ -93,8 +94,35 @@ const loadPost = async (id: number) => {
   originalTagIds.value = [...selectedTagIds.value];
 };
 
+const isValidUrl = (url: string): boolean => {
+  if (!url) return false;
+  try {
+    new URL(url);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const savePost = async () => {
   form.value.content_md = vditor.getValue();
+
+  // 验证必填字段
+  if (!form.value.title.trim()) {
+    ElMessage.warning('请输入文章标题');
+    return;
+  }
+  if (!form.value.content_md.trim()) {
+    ElMessage.warning('请输入文章内容');
+    return;
+  }
+
+  // 处理封面图：如果不是合法 URL，则移除该字段
+  if (form.value.cover_image && !isValidUrl(form.value.cover_image)) {
+    ElMessage.warning('封面图地址不是有效的 URL，已忽略');
+    delete form.value.cover_image; // 删除该字段，后端将使用默认值 null
+  }
+
   const id = route.params.id as string;
   let savedPost: any;
   if (id && id !== 'create') {
