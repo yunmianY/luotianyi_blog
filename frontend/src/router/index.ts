@@ -24,6 +24,7 @@ const routes: RouteRecordRaw[] = [
       },
       { path: 'music', name: 'MusicList', component: () => import('@/views/front/MusicList.vue') },
       { path: 'music/:slug', name: 'MusicDetail', component: () => import('@/views/front/MusicDetail.vue') },
+      { path: 'gallery', name: 'Gallery', component: () => import('@/views/front/GalleryPage.vue') }, 
       
     ],
   },
@@ -48,6 +49,12 @@ const routes: RouteRecordRaw[] = [
       { path: 'music', name: 'MusicManage', component: () => import('@/views/admin/MusicManage.vue') },
       { path: 'music/create', name: 'MusicCreate', component: () => import('@/views/admin/MusicEditor.vue') },
       { path: 'music/edit/:id', name: 'MusicEdit', component: () => import('@/views/admin/MusicEditor.vue') },
+      {
+        path: 'gallery',
+        name: 'GalleryManage',
+        component: () => import('@/views/admin/GalleryManage.vue'),
+        meta: { title: '图库管理' }
+      },
     ],
   },
   { path: '/:pathMatch(.*)*', redirect: '/admin' },

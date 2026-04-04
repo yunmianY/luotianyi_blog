@@ -18,6 +18,9 @@
         <el-menu-item index="/admin/music">
           <el-icon><ChatDotRound /></el-icon><span>音乐管理</span>
         </el-menu-item>
+        <el-menu-item index="/admin/gallery">
+          <el-icon><Picture /></el-icon><span>图库管理</span>
+        </el-menu-item>
       </el-menu>
     </el-aside>
     <el-container>
@@ -38,7 +41,7 @@
 import { useRouter } from 'vue-router';
 import { useUserStore } from '@/stores/user';
 import { ElMessage } from 'element-plus';
-import { DataLine, Document, PriceTag, ChatDotRound } from '@element-plus/icons-vue';
+import { DataLine, Document, PriceTag, ChatDotRound, Picture } from '@element-plus/icons-vue';
 
 
 const router = useRouter();
