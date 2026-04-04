@@ -15,6 +15,9 @@
         <el-menu-item index="/admin/comments">
           <el-icon><ChatDotRound /></el-icon><span>评论管理</span>
         </el-menu-item>
+        <el-menu-item index="/admin/music">
+          <el-icon><ChatDotRound /></el-icon><span>音乐管理</span>
+        </el-menu-item>
       </el-menu>
     </el-aside>
     <el-container>

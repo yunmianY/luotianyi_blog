@@ -22,6 +22,8 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/front/Register.vue'),
         meta: { requiresAuth: false },
       },
+      { path: 'music', name: 'MusicList', component: () => import('@/views/front/MusicList.vue') },
+      { path: 'music/:slug', name: 'MusicDetail', component: () => import('@/views/front/MusicDetail.vue') },
       
     ],
   },
@@ -43,6 +45,9 @@ const routes: RouteRecordRaw[] = [
       { path: 'posts/edit/:id', name: 'PostEdit', component: () => import('@/views/admin/PostEditor.vue') },
       { path: 'tags', name: 'TagManage', component: () => import('@/views/admin/TagManage.vue') }, 
       { path: 'comments', name: 'CommentManage', component: () => import('@/views/admin/CommentManage.vue') }, 
+      { path: 'music', name: 'MusicManage', component: () => import('@/views/admin/MusicManage.vue') },
+      { path: 'music/create', name: 'MusicCreate', component: () => import('@/views/admin/MusicEditor.vue') },
+      { path: 'music/edit/:id', name: 'MusicEdit', component: () => import('@/views/admin/MusicEditor.vue') },
     ],
   },
   { path: '/:pathMatch(.*)*', redirect: '/admin' },
