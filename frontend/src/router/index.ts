@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 import { useUserStore } from '@/stores/user';
+import { ElMessage } from 'element-plus';
 import FrontLayout from '@/components/layout/FrontLayout.vue';
 
 const routes: RouteRecordRaw[] = [
@@ -25,6 +26,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'music', name: 'MusicList', component: () => import('@/views/front/MusicList.vue') },
       { path: 'music/:slug', name: 'MusicDetail', component: () => import('@/views/front/MusicDetail.vue') },
       { path: 'gallery', name: 'Gallery', component: () => import('@/views/front/GalleryPage.vue') }, 
+      { path: 'profile', name: 'Profile', component: () => import('@/views/front/ProfilePage.vue') }, 
       
     ],
   },
@@ -55,6 +57,10 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/admin/GalleryManage.vue'),
         meta: { title: '图库管理' }
       },
+      { path: 'users', name: 'UserManage', component: () => import('@/views/admin/UserManage.vue') },
+      { path: 'users/create', name: 'UserCreate', component: () => import('@/views/admin/UserEditor.vue') },
+      { path: 'users/edit/:id', name: 'UserEdit', component: () => import('@/views/admin/UserEditor.vue') },
+      { path: 'background', name: 'BackgroundManage', component: () => import('@/views/admin/BackgroundManage.vue') },
     ],
   },
   { path: '/:pathMatch(.*)*', redirect: '/admin' },
@@ -67,9 +73,18 @@ const router = createRouter({
 
 router.beforeEach((to, _from, next) => {
   const userStore = useUserStore();
-  // 只有后台路由才需要登录验证
-  if (to.path.startsWith('/admin') && to.path !== '/admin/login' && !userStore.isAuthenticated()) {
-    next('/admin/login');
+  // 后台路由需要登录并且是管理员角色
+  if (to.path.startsWith('/admin') && to.path !== '/admin/login') {
+    if (!userStore.isAuthenticated()) {
+      next('/admin/login');
+    } else if (userStore.role !== 'admin') {
+      ElMessage.error('只有管理员可以访问后台');
+      next('/');
+    } else {
+      next();
+    }
+  } else if (to.path === '/profile' && !userStore.isAuthenticated()) {
+    next('/login');
   } else {
     next();
   }

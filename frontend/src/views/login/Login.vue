@@ -39,6 +39,12 @@ const handleLogin = async () => {
   loading.value = true;
   try {
     await userStore.login(form);
+    // 检查是否是管理员
+    if (userStore.role !== 'admin') {
+      ElMessage.error('只有管理员可以登录后台');
+      await userStore.logout();
+      return;
+    }
     ElMessage.success('登录成功');
     router.push('/admin');
   } catch (err: any) {

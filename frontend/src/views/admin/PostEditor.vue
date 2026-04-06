@@ -9,8 +9,47 @@
         <el-input v-model="form.summary" type="textarea" :rows="2" />
       </el-form-item>
       <el-form-item label="封面图">
-        <el-input v-model="form.cover_image" placeholder="请输入图片URL，如 https://example.com/image.jpg"/>
-        <div class="input-tip">支持 http:// 或 https:// 开头的图片链接</div>
+        <div class="cover-section">
+          <el-radio-group v-model="coverType" size="small">
+            <el-radio-button value="url">输入URL</el-radio-button>
+            <el-radio-button value="upload">上传图片</el-radio-button>
+          </el-radio-group>
+          
+          <div v-if="coverType === 'url'" class="url-input">
+            <el-input v-model="form.cover_image" placeholder="https://..." />
+            <div class="input-tip">支持 http:// 或 https:// 开头的图片链接</div>
+          </div>
+          
+          <div v-else class="upload-area">
+            <el-upload
+              class="cover-uploader"
+              action="#"
+              :auto-upload="false"
+              :on-change="handleCoverChange"
+              :show-file-list="false"
+              accept="image/*"
+            >
+              <img v-if="tempCover" :src="tempCover" class="cover-preview" />
+              <el-button v-else type="primary">
+                <el-icon><Upload /></el-icon>
+                选择图片
+              </el-button>
+            </el-upload>
+            <div v-if="uploading" class="uploading-text">
+              <el-icon class="is-loading"><Loading /></el-icon>
+              上传中...
+            </div>
+          </div>
+          
+          <div v-if="form.cover_image" class="cover-preview-wrapper">
+            <el-image 
+              :src="form.cover_image" 
+              fit="cover"
+              class="cover-preview-image"
+              :preview-src-list="[form.cover_image]"
+            />
+          </div>
+        </div>
       </el-form-item>
       <!-- 新增标签选择 -->
       <el-form-item label="标签">
@@ -53,15 +92,21 @@
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
+import { Upload, Loading } from '@element-plus/icons-vue';
 import Vditor from 'vditor';
 import 'vditor/dist/index.css';
 import { getPostById, createPost, updatePost,type PostCreate,type PostDetail, addTagsToPost, removeTagFromPost } from '@/api/posts';
 import { getTags,type Tag } from '@/api/tags';
+import { uploadImage } from '@/api/upload';
 
 const route = useRoute();
 const router = useRouter();
 const vditorRef = ref<HTMLElement>();
 let vditor: Vditor;
+
+const coverType = ref<'url' | 'upload'>('url');
+const tempCover = ref('');
+const uploading = ref(false);
 
 const form = ref<PostCreate>({
   title: '',
@@ -92,6 +137,32 @@ const loadPost = async (id: number) => {
   // 设置已选标签
   selectedTagIds.value = post.tags.map(t => t.id);
   originalTagIds.value = [...selectedTagIds.value];
+  // 设置封面图类型
+  if (post.cover_image) {
+    coverType.value = 'url';
+  }
+};
+
+const handleCoverChange = (file: any) => {
+  if (file.raw) {
+    tempCover.value = URL.createObjectURL(file.raw);
+    uploadCover(file.raw);
+  }
+};
+
+const uploadCover = async (file: File) => {
+  uploading.value = true;
+  try {
+    const response = await uploadImage(file);
+    form.value.cover_image = response.image_url;
+    ElMessage.success('封面上传成功');
+  } catch (error) {
+    ElMessage.error('封面上传失败');
+    console.error('封面上传失败:', error);
+    tempCover.value = '';
+  } finally {
+    uploading.value = false;
+  }
 };
 
 const isValidUrl = (url: string): boolean => {
@@ -164,3 +235,66 @@ onMounted(async () => {
 
 onUnmounted(() => vditor?.destroy());
 </script>
+
+<style scoped>
+.cover-section {
+  width: 100%;
+}
+
+.cover-section > * {
+  margin-bottom: 12px;
+}
+
+.url-input {
+  width: 100%;
+}
+
+.upload-area {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cover-uploader {
+  display: flex;
+  justify-content: center;
+}
+
+.cover-preview {
+  width: 200px;
+  height: 200px;
+  object-fit: cover;
+  border: 2px solid #dcdfe6;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.cover-preview:hover {
+  border-color: #409eff;
+}
+
+.uploading-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #909399;
+  font-size: 14px;
+}
+
+.cover-preview-wrapper {
+  margin-top: 8px;
+}
+
+.cover-preview-image {
+  width: 200px;
+  height: 200px;
+  border: 2px solid #dcdfe6;
+  border-radius: 4px;
+}
+
+.input-tip {
+  font-size: 12px;
+  color: #909399;
+  margin-top: 4px;
+}
+</style>

@@ -32,6 +32,20 @@ async def get_music_detail(
     await service.increment_plays(music.id)
     return MusicOut.model_validate(music)
 
+@router.get("/id/{music_id}", response_model=MusicOut)
+async def get_music_by_id(
+    music_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    if current_user.role not in ["admin", "editor"]:
+        raise HTTPException(status_code=403, detail="权限不足")
+    service = MusicService(db)
+    music = await service.get_music_by_id(music_id)
+    if not music:
+        raise HTTPException(status_code=404, detail="音乐不存在")
+    return MusicOut.model_validate(music)
+
 # ---------- 后台管理接口 ----------
 @router.post("/", response_model=MusicOut, status_code=status.HTTP_201_CREATED)
 async def create_music(

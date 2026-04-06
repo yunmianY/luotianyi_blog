@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.utils.db_session import get_db
 from app.services.auth_service import AuthService
@@ -84,3 +84,177 @@ async def logout(refresh_data: RefreshTokenRequest, redis_client: redis.Redis = 
                 token_key = f"blacklist:refresh:{refresh_data.refresh_token}"
                 await redis_client.setex(token_key, ttl, "1")
     return {"msg": "登出成功"}
+
+
+# ---------- 用户管理接口 ----------
+from app.dependencies import get_current_user
+from app.models.user import User
+from app.schemas.user import UserOut, UserCreate, UserUpdate, UserStatusUpdate
+from fastapi import Query
+
+@router.get("/users", response_model=list[UserOut])
+async def get_users(
+    page: int = Query(1, ge=1),
+    size: int = Query(10, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    获取用户列表（仅管理员）
+    """
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="权限不足")
+    service = AuthService(db)
+    users, _ = await service.get_users(page, size)
+    return [UserOut.model_validate(user) for user in users]
+
+@router.get("/users/{user_id}", response_model=UserOut)
+async def get_user(
+    user_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    获取用户详情（仅管理员）
+    """
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="权限不足")
+    service = AuthService(db)
+    user = await service.get_user_by_id(user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="用户不存在")
+    return UserOut.model_validate(user)
+
+@router.post("/users", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+async def create_user(
+    user_data: UserCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    创建用户（仅管理员）
+    """
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="权限不足")
+    service = AuthService(db)
+    try:
+        user = await service.create_user(user_data)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return UserOut.model_validate(user)
+
+@router.put("/users/{user_id}", response_model=UserOut)
+async def update_user(
+    user_id: int,
+    user_data: UserUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    更新用户信息（仅管理员）
+    """
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="权限不足")
+    service = AuthService(db)
+    user = await service.update_user(user_id, user_data)
+    if not user:
+        raise HTTPException(status_code=404, detail="用户不存在")
+    return UserOut.model_validate(user)
+
+@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_user(
+    user_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    删除用户（仅管理员）
+    """
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="权限不足")
+    service = AuthService(db)
+    deleted = await service.delete_user(user_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="用户不存在")
+
+@router.patch("/users/{user_id}/status")
+async def update_user_status(
+    user_id: int,
+    status_data: UserStatusUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    更新用户状态（仅管理员）
+    """
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="权限不足")
+    service = AuthService(db)
+    user = await service.update_user_status(user_id, status_data.status)
+    if not user:
+        raise HTTPException(status_code=404, detail="用户不存在")
+    return {"msg": "状态更新成功"}
+
+@router.post("/avatar")
+async def upload_avatar(
+    request: Request,
+    avatar: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    上传用户头像
+    """
+    import os
+    import uuid
+    from PIL import Image
+    
+    # 1. 验证文件类型
+    if not avatar.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="只能上传图片文件")
+    
+    # 2. 验证文件大小
+    content = await avatar.read()
+    if len(content) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="文件大小不能超过 5MB")
+    
+    # 3. 验证文件扩展名
+    file_ext = os.path.splitext(avatar.filename)[1].lower()
+    if file_ext not in ['.jpg', '.jpeg', '.png', '.gif']:
+        raise HTTPException(status_code=400, detail="只支持 jpg/png/gif 格式")
+    
+    # 4. 保存文件
+    AVATAR_DIR = "static/avatars"
+    os.makedirs(AVATAR_DIR, exist_ok=True)
+    
+    file_name = f"{uuid.uuid4().hex}{file_ext}"
+    file_path = os.path.join(AVATAR_DIR, file_name)
+    
+    await avatar.seek(0)
+    with open(file_path, "wb") as buffer:
+        import shutil
+        shutil.copyfileobj(avatar.file, buffer)
+    
+    # 5. 生成缩略图
+    thumb_name = f"thumb_{file_name}"
+    thumb_path = os.path.join(AVATAR_DIR, thumb_name)
+    try:
+        with Image.open(file_path) as img:
+            img.thumbnail((200, 200))
+            img.save(thumb_path)
+    except Exception as e:
+        if os.path.exists(file_path):
+            os.remove(file_path)
+        raise HTTPException(status_code=500, detail=f"生成缩略图失败: {str(e)}")
+    
+    # 6. 获取完整 URL
+    base_url = str(request.base_url).rstrip('/')
+    avatar_url = f"{base_url}/static/avatars/{file_name}"
+    
+    # 7. 更新用户头像
+    service = AuthService(db)
+    user = await service.update_user_avatar(current_user.id, avatar_url)
+    if not user:
+        raise HTTPException(status_code=404, detail="用户不存在")
+    
+    return {"avatar_url": avatar_url}

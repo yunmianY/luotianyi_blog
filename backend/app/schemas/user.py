@@ -32,3 +32,19 @@ class TokenResponse(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
+
+# ---------- 用户管理模型 ----------
+class UserCreate(BaseModel):
+    username: str = Field(..., min_length=3, max_length=50)
+    email: EmailStr
+    password: str = Field(..., min_length=6)
+    role: UserRole = Field(default="user")
+
+class UserUpdate(BaseModel):
+    email: Optional[EmailStr] = None
+    password: Optional[str] = Field(None, min_length=6)
+    role: Optional[UserRole] = None
+    status: Optional[str] = None
+
+class UserStatusUpdate(BaseModel):
+    status: str
